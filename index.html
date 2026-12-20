@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BlinkPulse – Drowsiness Monitor</title>
+  <meta name="description" content="BlinkPulse is a live drowsiness and eye-blink monitor that runs in your browser. Nothing is uploaded.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='black'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-dasharray='0 10.47'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23ff2d37'/%3E%3C/svg%3E">
+
+  <!-- Apply saved theme before first paint (avoids a flash) -->
+  <script>
+    try { var t = localStorage.getItem("bp-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    document.documentElement.classList.add("js");
+    // If app.js does not run (e.g. opened from file://), never leave content hidden
+    setTimeout(function () { if (!window.__bp) document.documentElement.classList.remove("js"); }, 1200);
+  </script>
+
+  <!-- SF Pro is used automatically on Apple devices; Inter is the fallback. Doto = dot-matrix display font. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Doto:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Ambient red + purple glow -->
+  <div class="ambient" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+
+  <!-- Icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+      <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M15 7h3a5 5 0 0 1 5 5 5 5 0 0 1-5 5h-3m-6 0H6a5 5 0 0 1-5-5 5 5 0 0 1 5-5h3"/><line x1="8" y1="12" x2="16" y2="12"/></symbol>
+      <symbol id="i-power" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+      <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></symbol>
+      <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ============ Navigation dock (transparent glass) ============ -->
+  <nav class="dock" aria-label="Primary">
+    <a class="brand" href="#monitor" data-target="monitor" aria-label="BlinkPulse">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0 4.712"/>
+        <circle cx="12" cy="12" r="3" fill="var(--red)"/>
+      </svg>
+      <span class="wordmark">BlinkPulse</span>
+    </a>
+    <span class="sep" aria-hidden="true"></span>
+    <a class="dock-item" href="#monitor" data-target="monitor" data-label="Monitor" aria-label="Monitor"><svg class="i"><use href="#i-eye"/></svg></a>
+    <a class="dock-item" href="#insights" data-target="insights" data-label="Insights" aria-label="Insights"><svg class="i"><use href="#i-pulse"/></svg></a>
+    <a class="dock-item" href="#controls" data-target="controls" data-label="Controls" aria-label="Controls"><svg class="i"><use href="#i-sliders"/></svg></a>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="dock-item" id="themeBtn" type="button" data-label="Theme" aria-label="Toggle light and dark theme"><svg class="i"><use href="#i-theme"/></svg></button>
+    <button class="dock-item" id="connectBtn" type="button" data-label="Connect" aria-label="Connect" aria-expanded="false" aria-controls="connectPop"><svg class="i"><use href="#i-link"/></svg></button>
+  </nav>
+
+  <!-- Social connect -->
+  <div class="popover" id="connectPop" data-open="false" role="dialog" aria-label="Connect">
+    <p class="pop-title">Connect</p>
+    <a class="pop-link" href="https://www.linkedin.com/in/ajay-pandiarajan-329163377" target="_blank" rel="noopener noreferrer">
+      <span class="ic"><svg class="i"><use href="#i-linkedin"/></svg></span>
+      <span class="txt">LinkedIn</span>
+      <svg class="i arrow"><use href="#i-arrow"/></svg>
+    </a>
+    <!-- TODO: replace with your own GitHub profile URL, e.g. https://github.com/your-username -->
+    <a class="pop-link" href="https://github.com/" target="_blank" rel="noopener noreferrer">
+      <span class="ic"><svg class="i"><use href="#i-github"/></svg></span>
+      <span class="txt">GitHub</span>
+      <svg class="i arrow"><use href="#i-arrow"/></svg>
+    </a>
+    <a class="pop-link" href="mailto:ajaypandiyarajann@gmail.com">
+      <span class="ic"><svg class="i"><use href="#i-mail"/></svg></span>
+      <span class="txt">Email<small>ajaypandiyarajann@gmail.com</small></span>
+      <svg class="i arrow"><use href="#i-arrow"/></svg>
+    </a>
+    <a class="pop-link" href="https://www.instagram.com/ajay.pandiarajan/" target="_blank" rel="noopener noreferrer">
+      <span class="ic"><svg class="i"><use href="#i-instagram"/></svg></span>
+      <span class="txt">Instagram<small>@ajay.pandiarajan</small></span>
+      <svg class="i arrow"><use href="#i-arrow"/></svg>
+    </a>
+  </div>
+
+  <main class="app">
+
+    <!-- ============ Monitor ============ -->
+    <section class="area reveal" id="monitor" aria-label="Camera monitor">
+      <div class="stage" id="stage" data-state="idle">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+
+        <div class="placeholder" id="placeholder">
+          <div class="dot-eye" id="dotEye" aria-hidden="true"></div>
+          <p id="placeholderMsg">Your video never leaves your device.</p>
+          <button class="cta" id="cta" type="button">Start</button>
+        </div>
+
+        <div class="chip status" id="pill" hidden><span class="dot"></span><span id="pillText">Ready</span></div>
+        <div class="chip timer" id="timerChip" hidden><span id="timer">00:00</span></div>
+        <button class="chip chip-btn" id="stopBtn" type="button" hidden aria-label="Stop monitoring"><svg class="i"><use href="#i-stop"/></svg>Stop</button>
+
+        <div class="calib" id="calib" hidden>
+          <div class="calib-dots" id="calibDots"></div>
+          <p>Look at the camera</p>
+        </div>
+
+        <div class="wake" aria-live="assertive">WAKE UP</div>
+      </div>
+      <p class="caption" id="hint">Press Start to begin.</p>
+    </section>
+
+    <!-- ============ Controls ============ -->
+    <section class="area reveal" style="--d:120ms" id="controls" aria-label="Controls">
+      <h2 class="group-title">Controls</h2>
+      <ul class="list">
+        <li>
+          <button class="row" id="rowMonitor" type="button" role="switch" aria-checked="false">
+            <span class="ic"><svg class="i"><use href="#i-power"/></svg></span>
+            <span class="txt">Monitoring</span>
+            <span class="kbd">S</span>
+            <span class="switch" aria-hidden="true"></span>
+          </button>
+        </li>
+        <li>
+          <button class="row" id="rowCalib" type="button" disabled>
+            <span class="ic"><svg class="i"><use href="#i-target"/></svg></span>
+            <span class="txt">Recalibrate</span>
+            <span class="kbd">C</span>
+            <svg class="i chev"><use href="#i-chevron"/></svg>
+          </button>
+        </li>
+        <li>
+          <button class="row" id="rowReset" type="button" disabled>
+            <span class="ic"><svg class="i"><use href="#i-reset"/></svg></span>
+            <span class="txt">Reset counters</span>
+            <span class="kbd">R</span>
+            <svg class="i chev"><use href="#i-chevron"/></svg>
+          </button>
+        </li>
+        <li>
+          <button class="row" id="rowSound" type="button" role="switch" aria-checked="true">
+            <span class="ic"><svg class="i"><use href="#i-volume"/></svg></span>
+            <span class="txt">Alarm sound</span>
+            <span class="kbd">M</span>
+            <span class="switch" aria-hidden="true"></span>
+          </button>
+        </li>
+        <li hidden>
+          <button class="row" id="rowSerial" type="button">
+            <span class="ic"><svg class="i"><use href="#i-cpu"/></svg></span>
+            <span class="txt">Arduino</span>
+            <span class="val" id="serialState">Connect</span>
+            <svg class="i chev"><use href="#i-chevron"/></svg>
+          </button>
+        </li>
+        <li>
+          <button class="row" id="rowCsv" type="button" disabled>
+            <span class="ic"><svg class="i"><use href="#i-download"/></svg></span>
+            <span class="txt">Export CSV</span>
+            <svg class="i chev"><use href="#i-chevron"/></svg>
+          </button>
+        </li>
+      </ul>
+
+      <h2 class="group-title">Settings</h2>
+      <ul class="list">
+        <li class="srow">
+          <div class="srow-top"><label for="sens">Blink sensitivity</label><output id="sensVal" for="sens">0.72</output></div>
+          <input id="sens" type="range" min="0.60" max="0.85" step="0.01" value="0.72">
+          <p>Higher catches lighter blinks. Lower ignores squints.</p>
+        </li>
+        <li class="srow">
+          <div class="srow-top"><label for="closure">Drowsy alarm after</label><output id="closureVal" for="closure">1.5 s</output></div>
+          <input id="closure" type="range" min="1" max="3" step="0.1" value="1.5">
+          <p>Continuous eye closure that triggers the alarm.</p>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ============ Widgets ============ -->
+    <section class="area tiles" id="insights" aria-label="Live metrics">
+      <article class="tile reveal">
+        <header><span class="t-label">Blink rate</span><span class="t-unit">/min</span></header>
+        <div class="dial" id="dialRate"><div class="dial-val" id="rate">--</div></div>
+      </article>
+
+      <article class="tile reveal">
+        <header><span class="t-label">Alertness</span><span class="t-unit">index</span></header>
+        <div class="dial" id="dialAlert"><div class="dial-val" id="alertVal">--</div></div>
+      </article>
+
+      <article class="tile reveal">
+        <header><span class="t-label">PERCLOS</span></header>
+        <div class="num"><span id="perclos">0</span><small>%</small></div>
+        <div class="meter" id="meterPerclos"></div>
+      </article>
+
+      <article class="tile reveal">
+        <header><span class="t-label">Eyes closed</span></header>
+        <div class="num"><span id="closed">0.0</span><small>s</small></div>
+        <div class="meter" id="meterClosed"></div>
+      </article>
+
+      <article class="tile reveal">
+        <header><span class="t-label">Blinks</span></header>
+        <div class="num xl"><span id="blinks">0</span></div>
+        <p class="t-sub" id="longClosures">0 long closures</p>
+      </article>
+
+      <article class="tile reveal">
+        <header><span class="t-label">Session</span></header>
+        <div class="num"><span id="session">00:00</span></div>
+        <p class="t-sub">minutes : seconds</p>
+      </article>
+
+      <article class="tile wide reveal">
+        <header><span class="t-label">Eye openness</span><span class="t-unit" id="ear">--</span></header>
+        <canvas id="wave" aria-label="Eye openness over the last few seconds"></canvas>
+      </article>
+    </section>
+
+    <footer class="foot">
+      <p>Runs fully on-device with MediaPipe. Not a medical or safety-certified device. If you feel sleepy, stop and rest.</p>
+    </footer>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
